@@ -1,4 +1,4 @@
-import { chromium } from 'playwright';
+import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -7,6 +7,18 @@ const REPO_DIR = process.env.TARGET_REPO || process.cwd();
 const OUT_DIR = path.join(REPO_DIR, '.agent-memory', 'screenshots');
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
+async function loadPlaywright() {
+  const targetPkg = path.join(REPO_DIR, 'package.json');
+  if (fs.existsSync(targetPkg)) {
+    try {
+      const req = createRequire(targetPkg);
+      return req('playwright');
+    } catch {}
+  }
+  return import('playwright');
+}
+
+const { chromium } = await loadPlaywright();
 const errors = [];
 const metrics = {};
 
@@ -53,7 +65,6 @@ async function runDesktopAndMobileAudit(browser) {
     if (perfAndDom.overflow) errors.push(`[${vp.name}] HORIZONTAL_OVERFLOW`);
     if (perfAndDom.brokenImgs > 0) errors.push(`[${vp.name}] BROKEN_IMAGES: ${perfAndDom.brokenImgs}`);
 
-    // Verify feature-status manifest parses cleanly if present
     const statusRes = await page.request.get(`${APP_URL}/agent-feature-status.json`);
     if (statusRes.status() === 200) {
       try {
@@ -72,14 +83,11 @@ async function runDesktopAndMobileAudit(browser) {
 }
 
 async function runCoreBusinessInvariant(browser) {
-  // Extend this block with product-specific end-to-end checks (auth, form persistence, checkout)
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
 
   try {
     await page.goto(APP_URL, { waitUntil: 'networkidle', timeout: 30000 });
-
-    // Invariant 1: Primary internal navigation links resolve without 4xx/5xx
     const links = await page.evaluate(() =>
       Array.from(document.querySelectorAll('a[href^="/"]'))
         .map((a) => a.getAttribute('href'))
@@ -94,7 +102,6 @@ async function runCoreBusinessInvariant(browser) {
       }
     }
 
-    // Invariant 2: Reload persistence check
     await page.goto(APP_URL, { waitUntil: 'networkidle' });
     await page.reload({ waitUntil: 'networkidle' });
     const postReloadText = await page.evaluate(() => document.body.innerText.trim().length);
@@ -116,13 +123,7 @@ try {
   await browser.close();
 }
 
-const report = {
-  timestamp: new Date().toISOString(),
-  appUrl: APP_URL,
-  passed: errors.length === 0,
-  errors,
-  metrics
-};
+const report = { timestamp: new Date().toISOString(), appUrl: APP_URL, passed: errors.length === 0, errors, metrics };
 fs.writeFileSync(path.join(REPO_DIR, '.agent-memory', 'last-audit.json'), JSON.stringify(report, null, 2));
 
 if (!report.passed) {

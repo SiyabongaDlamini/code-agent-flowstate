@@ -1,6 +1,6 @@
 {
   "protectedPaths": [
-    ".github/workflows/",
+    ".github/",
     "prisma/migrations/archive/",
     "src/auth/core/",
     "src/billing/webhooks/"

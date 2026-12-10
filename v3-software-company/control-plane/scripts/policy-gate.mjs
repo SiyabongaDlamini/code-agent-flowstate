@@ -4,6 +4,7 @@ import path from 'node:path';
 
 const CONTROL_DIR = process.env.CONTROL_DIR || '/opt/flowstate-ops';
 const REPO_DIR = process.env.TARGET_REPO || process.cwd();
+const BASE_COMMIT = process.env.BASE_COMMIT || 'HEAD~1';
 const policy = JSON.parse(fs.readFileSync(path.join(CONTROL_DIR, 'config', 'policy.json'), 'utf8'));
 
 function git(cmd) {
@@ -11,27 +12,36 @@ function git(cmd) {
 }
 
 const violations = [];
+const range = `${BASE_COMMIT}..HEAD`;
 
-// 1. Check changed files against protected paths and scope budget
-const changedFiles = git('diff --name-only HEAD~1..HEAD').split('\n').filter(Boolean);
-const codeFiles = changedFiles.filter((f) => !f.startsWith('.agent-memory/'));
+// 1. Check ALL touched paths (both old and new paths on renames/moves) across the entire cycle range
+const statusLines = git(`diff --name-status -M ${range}`).split('\n').filter(Boolean);
+const touchedPaths = new Set();
+for (const line of statusLines) {
+  const parts = line.split('\t');
+  for (let i = 1; i < parts.length; i++) {
+    if (parts[i]) touchedPaths.add(parts[i]);
+  }
+}
+
+const codeFiles = Array.from(touchedPaths).filter((f) => !f.startsWith('.agent-memory/'));
 
 if (codeFiles.length > policy.budgets.maxChangedFilesPerCycle) {
   violations.push(
-    `SCOPE_BUDGET_EXCEEDED: Changed ${codeFiles.length} files (limit: ${policy.budgets.maxChangedFilesPerCycle}).`
+    `SCOPE_BUDGET_EXCEEDED: Touched ${codeFiles.length} code files across ${range} (limit: ${policy.budgets.maxChangedFilesPerCycle}).`
   );
 }
 
-for (const file of changedFiles) {
+for (const file of touchedPaths) {
   for (const protectedPrefix of policy.protectedPaths) {
     if (file.startsWith(protectedPrefix)) {
-      violations.push(`PROTECTED_PATH_MODIFIED: ${file} matches protected prefix ${protectedPrefix}`);
+      violations.push(`PROTECTED_PATH_TOUCHED: ${file} matches protected prefix ${protectedPrefix}`);
     }
   }
 }
 
-// 2. Inspect added lines in diff for forbidden patterns, destructive SQL, and secrets
-const diffText = git('diff --unified=0 HEAD~1..HEAD -- . ":(exclude).agent-memory/*"');
+// 2. Inspect EVERY added line across the full cycle commit range
+const diffText = git(`diff --unified=0 --no-renames ${range} -- . ":(exclude).agent-memory/*"`);
 const addedLines = diffText
   .split('\n')
   .filter((line) => line.startsWith('+') && !line.startsWith('+++'))
@@ -39,7 +49,7 @@ const addedLines = diffText
 
 if (addedLines.length > policy.budgets.maxLinesAddedPerCycle) {
   violations.push(
-    `DIFF_SIZE_EXCEEDED: Added ${addedLines.length} lines (limit: ${policy.budgets.maxLinesAddedPerCycle}).`
+    `DIFF_SIZE_EXCEEDED: Added ${addedLines.length} lines across ${range} (limit: ${policy.budgets.maxLinesAddedPerCycle}).`
   );
 }
 
@@ -63,8 +73,8 @@ for (const secretStr of policy.secretPatterns) {
   }
 }
 
-// 3. Ensure existing test assertions were not net-deleted
-const testDiff = git('diff --unified=0 HEAD~1..HEAD -- "*test*" "*spec*"');
+// 3. Ensure existing test assertions were not net-deleted across the cycle range
+const testDiff = git(`diff --unified=0 --no-renames ${range} -- "*test*" "*spec*"`);
 const removedAssertions = (testDiff.match(/^-.*\b(expect|assert)\(/gm) || []).length;
 const addedAssertions = (testDiff.match(/^\+.*\b(expect|assert)\(/gm) || []).length;
 if (removedAssertions > addedAssertions + 2) {
@@ -74,9 +84,9 @@ if (removedAssertions > addedAssertions + 2) {
 }
 
 if (violations.length > 0) {
-  console.error('POLICY GATE REJECTED COMMIT:\n- ' + violations.join('\n- '));
+  console.error('POLICY GATE REJECTED CYCLE RANGE ' + range + ':\n- ' + violations.join('\n- '));
   process.exit(20);
 }
 
-console.log(`POLICY GATE PASSED: ${codeFiles.length} code files, +${addedLines.length} lines.`);
+console.log(`POLICY GATE PASSED (${range}): ${codeFiles.length} code files, +${addedLines.length} lines.`);
 process.exit(0);

@@ -1,9 +1,9 @@
 {
   "name": "code-agent-flowstate",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": true,
   "type": "module",
-  "description": "Autonomous software engineering skill and production control plane for continuous unattended coding agents.",
+  "description": "Autonomous coding agent skill and hardened production control plane for Claude Code, Codex CLI, and Cursor.",
   "scripts": {
     "v2:loop": "bash v2-craft-engine/scripts/run-loop.sh",
     "v2:audit": "node v2-craft-engine/scripts/audit-system.mjs",

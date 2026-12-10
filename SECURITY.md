@@ -1,13 +1,13 @@
-# Security and Unattended Execution Policy
+# Security and Unattended Execution Policy (v3.1)
 
-Running coding agents in non-interactive, zero-approval mode requires deterministic boundaries outside the LLM prompt.
+Running coding agents in zero-approval mode requires OS-level and deterministic boundaries outside the LLM.
 
 ## Mandatory Production Safeguards
-1. **OS-Level Control Plane Isolation**: In Version 3, keep `CONTROL_DIR` owned by `root` with read-only permissions (`chmod -R a-w /opt/flowstate-ops`) and run the coding agent as an unprivileged user so the Builder can never edit `policy.json`, `policy-gate.mjs`, `invariants.spec.mjs`, or `AUDITOR-v3.md`.
-2. **Least-Privilege Credentials**: Supply read-only tokens for telemetry (`SENTRY_AUTH_TOKEN`, analytics) and branch-restricted push permissions (`autonomous/dev`). Never store production root database credentials or payment secret keys on the runner host.
-3. **Hard API Spend Caps**: Configure daily and monthly billing limits directly in your model provider dashboard before starting multi-day runs.
-4. **Protected Paths and Expand-and-Contract Migrations**: List authentication, billing webhooks, CI workflows, and archived migrations in `config/policy.json` under `protectedPaths`. Destructive SQL (`DROP TABLE`, `DROP COLUMN`, `TRUNCATE`) is blocked deterministically by `policy-gate.mjs`.
-5. **Supervised Burn-In**: Observe the first 3 complete cycles in `.agent-memory/runner.log` and test `.agent-memory/STOP` before leaving the loop unattended.
+1. **Different-User OS Isolation (Not Same-User chmod)**: A process running with `--dangerously-skip-permissions` as the owner of `~/.flowstate-ops` can undo `chmod`. Place `CONTROL_DIR` at `/opt/flowstate-ops` owned by `root:root` (`chmod -R a-w /opt/flowstate-ops`) or inside a read-only Docker bind mount (`:ro`), and run the coding agent as an unprivileged user without passwordless `sudo`. Set `STRICT_ISOLATION=true` so `run-company.sh` refuses to start otherwise.
+2. **Prompt Injection Filtering**: Never feed untrusted public GitHub issue bodies or raw user-controlled strings into an unrestricted agent. `pull-signals.mjs` only ingests issues authored by repo owners/collaborators or carrying the maintainer-only `flowstate-approved` label, and sanitizes all telemetry strings.
+3. **Clean Working Tree Requirement**: Run FlowState on a dedicated clone or `git worktree`. Both runners abort immediately if uncommitted human changes exist so `git reset --hard` can never destroy unsaved work.
+4. **Least-Privilege Credentials & Spend Caps**: Use read-only telemetry tokens, branch-restricted deploy tokens (`autonomous/dev`), and hard monthly/daily API spend caps in your AI provider dashboard.
+5. **Full-Range Policy Gate & Expand-and-Contract DB Safety**: `policy-gate.mjs` inspects the entire `PRE_HEAD..HEAD` commit range (including rename source and destination paths) and blocks protected paths, disabled lint/type checks, deleted assertions, secret patterns, and destructive SQL.
 
 ## Reporting a Vulnerability
-Open a private security advisory on GitHub or contact the maintainer directly rather than posting exploitable details in public issues.
+Open a private GitHub Security Advisory rather than posting exploitable details in public issues.

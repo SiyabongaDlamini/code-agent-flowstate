@@ -1,12 +1,12 @@
 # Code-Agent FlowState
 
-**[v3.0.0 Latest](https://github.com/SiyabongaDlamini/code-agent-flowstate/releases)** · **[MIT License](LICENSE)** · **Claude Code / Codex CLI / Cursor** · **[Security Policy](SECURITY.md)** · **[Contributing](CONTRIBUTING.md)**
+**[v3.1.0 Latest](https://github.com/SiyabongaDlamini/code-agent-flowstate/releases)** · **[MIT License](LICENSE)** · **Claude Code / Codex CLI / Cursor** · **[Security Policy](SECURITY.md)** · **[Contributing](CONTRIBUTING.md)**
 
 ---
 
 **Run coding agents unattended for days without context rot, feature bloat, reward hacking, or broken pushes.**
 
-Code-Agent FlowState is an installable autonomous software engineering skill and production control plane for **Claude Code**, **Codex CLI**, **Cursor**, and Agent Skills-compatible runners. Instead of looping a single prompt until the codebase collapses, FlowState enforces how high-craft engineering teams operate: an 80/20 improvement-to-feature cadence, independent Maker-Checker audits, deterministic anti-reward-hacking policy gates, Playwright desktop/mobile invariants, live telemetry ingestion, in-app user status notices, and bounded memory compaction until you trigger `.agent-memory/STOP`.
+Code-Agent FlowState is an installable autonomous software engineering skill and production control plane for **Claude Code**, **Codex CLI**, **Cursor**, and Agent Skills-compatible runners. Instead of looping a single prompt until the codebase collapses, FlowState enforces an 80/20 improvement-to-feature cadence, fail-closed Maker-Checker audits, deterministic full-range policy gates, Playwright desktop/mobile invariants, sanitized telemetry ingestion, in-app user status notices, and bounded memory compaction until you trigger `.agent-memory/STOP`.
 
 ---
 
@@ -14,54 +14,49 @@ Code-Agent FlowState is an installable autonomous software engineering skill and
 
 **Version 2 (Craft Engine - Single Repo, Fast Start):**
 ```bash
-curl -fsSL [https://raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh](https://raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh) | bash
+curl -fsSL https://raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh | bash
 ```
 
-**Version 3 (Autonomous Software Company - Immutable Control Plane + CI Auto-Rollback):**
+**Version 3 (Autonomous Software Company - Control Plane + CI Auto-Rollback):**
 ```bash
-curl -fsSL [https://raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh](https://raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh) | bash -s -- --v3
+curl -fsSL https://raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh | bash -s -- --v3
 ```
 
-Optional flags: `--claude`, `--cursor`, `--codex`, or `--all` (default).
+Optional flags: `--claude`, `--cursor`, `--codex`, `--all` (default), `--control-dir=/opt/flowstate-ops`.
 
 ---
 
-## Architecture (v3 Control Plane)
+## Architecture (v3.1 Control Plane)
 
-Version 3 physically isolates governance, policies, and business invariant tests outside the target repository (`/opt/flowstate-ops`, read-only) so the Builder agent can never weaken its own rules or tests.
+Version 3 physically isolates governance, policies, and invariant tests outside the target repository (`/opt/flowstate-ops`, owned by `root`, read-only to the unprivileged agent user) so the Builder can never weaken its own rules or tests.
 
 ```mermaid
 flowchart LR
-    A[Stage 1: Live Telemetry<br/>Sentry / GitHub / Health / Analytics] --> B[Stage 2: Builder Pass<br/>Fresh Context + 80/20 Cadence]
-    B --> C{Stage 3: Policy Gate<br/>Non-LLM Diff Check}
-    C -->|Violation| R1[Hard Reset + Log Lesson]
-    C -->|Pass| D{Stage 4: Adversarial Auditor<br/>Playwright Invariants + Metrics}
-    D -->|Reject| R2[Revert + Promote P1 Fix]
-    D -->|Approve| E[Push to autonomous/dev]
-    E --> F[GitHub Actions Staging E2E]
-    F --> G[Canary Promote + 5m Auto-Rollback]
-    G --> H[Stage 5: Memory Compaction]
-    H --> A
+    A[Stage 1: Sanitized Telemetry<br/>Health / Sentry / Trusted GH Issues] --> B[Stage 2: Builder Pass<br/>Fresh Context + 80/20 Cadence]
+    B --> C{Stage 3: Policy Gate<br/>Full PRE_HEAD..HEAD Diff}
+    C -->|Violation| R1[Reset to PRE_HEAD + Log Lesson]
+    C -->|Pass| D{Stage 4: Adversarial Auditor<br/>Fail-Closed Verdict JSON}
+    D -->|Reject or Missing| R2[Reset to PRE_HEAD + Log Lesson]
+    D -->|Approve| E[Squash Atomic Commit + Push]
+    E --> F[GitHub Actions Staging / Local E2E]
+    F --> G[Canary Promote + Full-Tree Rollback]
+    G --> A
 ```
 
 ---
 
-## Why Most Unattended Coding Loops Fail
+## Security Hardening in v3.1
 
-| Failure Mode | Standard Agent Loop | FlowState v2 (Craft Engine) | FlowState v3 (Software Company) |
-|---|---|---|---|
-| **Feature Bloat** | Adds half-finished features every cycle | Enforced 80/20 cadence (4 quality cycles per 1 feature cycle) | 80/20 cadence + live telemetry evidence gate |
-| **Self-Rationalization** | Same context window reviews its own code | Separate fresh-context Adversarial Auditor with revert authority | External read-only Auditor + deterministic non-LLM Policy Gate |
-| **Reward Hacking** | Disables lint or skips tests to pass | Auditor diff inspection | Hard blocks `eslint-disable`, `@ts-ignore`, `.skip()`, secret leaks, and deleted assertions |
-| **Blind Shipping** | Checks build exit code only | Playwright desktop + mobile DOM, overflow, and console audit | Critical-path business invariant E2E suite + staging deploy + 5-min canary auto-rollback |
-| **Memory Rot** | Context degrades after 15-20 cycles | Fresh context per cycle + git-tracked markdown state | Bounded `issues.json` state machine + immutable ADRs + 5-cycle compaction |
-| **Database Risk** | `git revert` breaks dropped columns | Isolated `autonomous/dev` branch | Hard blocks `DROP`/`TRUNCATE`; enforces expand-and-contract migrations only |
+- **Fail-Closed Verdict File**: `claude -p` and `codex exec` exit `0` on normal replies. The Auditor writes `.agent-memory/audit-verdict.json` (`APPROVE` or `REJECT`), and only the orchestrator runs `git push` or `git reset`. Missing or malformed JSON automatically rejects.
+- **Full-Range Policy Gate (`PRE_HEAD..HEAD`)**: Inspects every commit created in a cycle (not just `HEAD~1`), checking both source and destination paths on renames/moves so files cannot be moved out of protected directories.
+- **OS-User Isolation Check**: `run-company.sh` verifies that `CONTROL_DIR` is owned by a different OS user than the agent runner (set `STRICT_ISOLATION=true` to hard-fail if they match). Same-user `chmod` alone is not a security boundary.
+- **Prompt Injection Defense**: `pull-signals.mjs` strips URLs/control chars and restricts GitHub issues to repository owners, collaborators, or maintainer-labeled issues (`flowstate-approved`) so outsiders cannot steer an unattended agent.
+- **Exact Atomic Rollback**: Approved cycles squash into one atomic commit, and GitHub Actions records `BEFORE_SHA` prior to promotion so canary failure restores the entire pre-deploy tree rather than reverting a trailing commit.
+- **Clean Tree Protection**: Both runners refuse to start or execute a cycle if uncommitted human work exists in the repository.
 
 ---
 
 ## The 80/20 Craft Cadence
-
-Every 5 cycles follows a strict engineering track:
 
 | Cycle (`mod 5`) | Track | Mandate |
 |---|---|---|
@@ -80,48 +75,26 @@ Every 5 cycles follows a strict engineering track:
 npm install -D playwright && npx playwright install chromium
 AGENT_CMD=claude ./.claude/skills/code-agent-flowstate/scripts/run-loop.sh
 ```
-Use `AGENT_CMD=codex` for Codex CLI.
 
-### 2. Run Version 3 (Production Control Plane)
+### 2. Run Version 3 (Production Control Plane with True Isolation)
 ```bash
-sudo chmod -R a-w ~/.flowstate-ops
-export CONTROL_DIR=~/.flowstate-ops
-export TARGET_REPO=$(pwd)
+# Install Control Plane under root ownership (cannot be chmod-ed back by the agent user)
+sudo chown -R root:root /opt/flowstate-ops
+sudo chmod -R a-w /opt/flowstate-ops
+
+# Run as an unprivileged user (without passwordless sudo) on a clean git tree
+export CONTROL_DIR=/opt/flowstate-ops
+export TARGET_REPO=/srv/repos/my-product
+export STRICT_ISOLATION=true
 export PROD_HEALTH_URL="https://your-app.com/api/health"
-$CONTROL_DIR/scripts/run-company.sh
+/opt/flowstate-ops/scripts/run-company.sh
 ```
 
-### 3. Notify End Users Automatically
-Mount `components/flowstate/FeatureStatusNotice.tsx` (React/TypeScript) or `<script src="/feature-status-widget.js" defer></script>` (vanilla JS). FlowState updates `public/agent-feature-status.json` with `"under_construction"` while iterating, `"new"` once verified, and `"stable"` after 5 clean cycles so old banners disappear automatically.
-
-### 4. Instant Kill Switch
+### 3. Instant Kill Switch
 ```bash
 touch .agent-memory/STOP
 ```
 
 ---
 
-## Repository Layout
-
-```text
-code-agent-flowstate/
-├── install.sh                    # One-line curl installer for v2 and v3
-├── assets/banner.svg             # High-contrast hero banner
-├── v2-craft-engine/              # Single-repo installable skill
-│   ├── SKILL.md
-│   ├── protocols/                # JUDGMENT.md, RESEARCH.md, AUDITOR.md
-│   ├── scripts/                  # run-loop.sh, audit-system.mjs
-│   └── templates/                # STATE.md, PRODUCT_THESIS.md, BACKLOG.md, METRICS.json
-├── v3-software-company/          # Production split: Control Plane + Repo Templates
-│   ├── control-plane/            # policy.json, protocols, pull-signals, policy-gate, invariants, compact-memory
-│   └── repo-templates/           # .agent-memory/, issues.json, ADRs, autonomous-promote.yml
-└── ui-components/                # Minimalist React TSX and vanilla JS FeatureStatusNotice widgets
-```
-
----
-
-## Safety and Contributing
-
-Read [SECURITY.md](SECURITY.md) before running unattended against production repositories. Contributions, telemetry adapters, and invariant templates are welcome via [CONTRIBUTING.md](CONTRIBUTING.md).
-
-Released under the [MIT License](LICENSE).
+Read [SECURITY.md](SECURITY.md) before running unattended. Contributions are welcome via [CONTRIBUTING.md](CONTRIBUTING.md). Released under the [MIT License](LICENSE).

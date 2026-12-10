@@ -8,65 +8,106 @@ on:
 jobs:
   verify-and-promote:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout Autonomous Branch
         uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
 
-      - name: Install Dependencies and Build
+      - name: Install Dependencies, Lint, Build, and Test
         run: |
           npm ci
-          npm run lint
-          npm run build
-          npm test
+          npm run lint --if-present
+          npm run build --if-present
+          npm test --if-present
 
       - name: Security Vulnerability Audit
         run: npm audit --audit-level=high
 
-      - name: Deploy to Staging / Preview Environment
-        id: deploy_preview
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Deploy to Staging OR Boot Local Build and Run Invariants
         env:
-          DEPLOY_WEBHOOK_URL: ${{ secrets.STAGING_DEPLOY_WEBHOOK }}
+          STAGING_DEPLOY_WEBHOOK: ${{ secrets.STAGING_DEPLOY_WEBHOOK }}
+          STAGING_APP_URL: ${{ secrets.STAGING_APP_URL }}
+          CI_START_CMD: ${{ vars.CI_START_CMD }}
+          CI_LOCAL_URL: ${{ vars.CI_LOCAL_URL }}
         run: |
-          # Replace with Vercel CLI, Fly.io, Railway, or Docker staging deploy
-          echo "preview_url=${{ secrets.STAGING_APP_URL }}" >> "$GITHUB_OUTPUT"
+          if [ -n "$STAGING_DEPLOY_WEBHOOK" ]; then
+            if [ -z "$STAGING_APP_URL" ]; then
+              echo "ERROR: STAGING_DEPLOY_WEBHOOK is set but STAGING_APP_URL is missing."
+              exit 1
+            fi
+            echo "Triggering staging deployment webhook..."
+            curl -fsSL -X POST "$STAGING_DEPLOY_WEBHOOK"
+            echo "Waiting for staging URL ($STAGING_APP_URL) to become healthy..."
+            for i in $(seq 1 24); do
+              code=$(curl -s -o /dev/null -w "%{http_code}" "$STAGING_APP_URL" || echo "000")
+              if [ "$code" -ge 200 ] && [ "$code" -lt 400 ]; then break; fi
+              sleep 5
+            done
+            TARGET_REPO="$PWD" node .github/flowstate/invariants.spec.mjs "$STAGING_APP_URL"
+          else
+            START_CMD="${CI_START_CMD:-npm run start}"
+            LOCAL_URL="${CI_LOCAL_URL:-http://127.0.0.1:3000}"
+            echo "No external staging webhook configured. Booting built app locally ($START_CMD)..."
+            bash -c "$START_CMD" &
+            SERVER_PID=$!
+            trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+            READY=0
+            for i in $(seq 1 30); do
+              code=$(curl -s -o /dev/null -w "%{http_code}" "$LOCAL_URL" || echo "000")
+              if [ "$code" -ge 200 ] && [ "$code" -lt 400 ]; then READY=1; break; fi
+              sleep 2
+            done
+            if [ "$READY" -ne 1 ]; then
+              echo "ERROR: Built app failed to respond at $LOCAL_URL"
+              exit 1
+            fi
+            TARGET_REPO="$PWD" node .github/flowstate/invariants.spec.mjs "$LOCAL_URL"
+          fi
 
-      - name: Install Playwright and Run Live Staging Invariants
-        run: |
-          npx playwright install --with-deps chromium
-          node ./tests/invariants.spec.mjs "${{ steps.deploy_preview.outputs.preview_url }}"
-
-      - name: Promote to Production (Fast-Forward Merge)
+      - name: Promote to Production (Recording Pre-Deploy SHA)
+        id: promote
         if: success() && vars.AUTO_PROMOTE_PRODUCTION == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config user.name "flowstate-release-bot"
           git config user.email "bot@users.noreply.github.com"
           git fetch origin main
           git checkout main
+          BEFORE_SHA=$(git rev-parse HEAD)
+          echo "before_sha=$BEFORE_SHA" >> "$GITHUB_OUTPUT"
           git merge --ff-only origin/autonomous/dev
           git push origin main
 
-      - name: Post-Deploy 5-Minute Canary Health Monitor and Auto-Rollback
+      - name: Post-Deploy 5-Minute Canary Monitor and Full Tree Rollback
         if: success() && vars.AUTO_PROMOTE_PRODUCTION == 'true'
         env:
           PROD_URL: ${{ secrets.PROD_HEALTH_URL }}
           ROLLBACK_WEBHOOK: ${{ secrets.PROD_ROLLBACK_WEBHOOK }}
+          BEFORE_SHA: ${{ steps.promote.outputs.before_sha }}
         run: |
-          for i in {1..10}; do
+          if [ -z "$PROD_URL" ]; then
+            echo "ERROR: AUTO_PROMOTE_PRODUCTION is true but PROD_HEALTH_URL is unset."
+            exit 1
+          fi
+          for i in $(seq 1 10); do
             status=$(curl -s -o /dev/null -w "%{http_code}" "$PROD_URL" || echo "000")
             echo "Health probe $i/10: HTTP $status"
             if [ "$status" -ge 500 ] || [ "$status" = "000" ]; then
-              echo "CRITICAL: Production health regression detected. Triggering rollback."
-              curl -X POST "$ROLLBACK_WEBHOOK" || true
-              git revert --no-edit HEAD
+              echo "CRITICAL: Production health regression detected. Rolling back entire deploy to $BEFORE_SHA."
+              if [ -n "$ROLLBACK_WEBHOOK" ]; then curl -fsSL -X POST "$ROLLBACK_WEBHOOK" || true; fi
+              git checkout main
+              git read-tree --reset -u "$BEFORE_SHA"
+              git commit -m "revert: canary auto-rollback to $BEFORE_SHA"
               git push origin main
               exit 1
             fi
