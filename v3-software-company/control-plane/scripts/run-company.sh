@@ -12,7 +12,7 @@ if [ "${1:-}" = "--daemon" ]; then
 fi
 
 CONTROL_DIR="${CONTROL_DIR:-/opt/flowstate-ops}"
-AGENT_CMD="${AGENT_CMD:-auto}" # auto | agy | copilot | claude | codex
+AGENT_CMD="${AGENT_CMD:-auto}"
 BRANCH="${AUTONOMOUS_BRANCH:-autonomous/dev}"
 STRICT_ISOLATION="${STRICT_ISOLATION:-false}"
 STOP_FILE="$TARGET_REPO/.agent-memory/STOP"

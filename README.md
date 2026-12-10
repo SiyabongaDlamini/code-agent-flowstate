@@ -1,6 +1,6 @@
 # Code-Agent FlowState
 
-**[v3.3.0 Latest](https://github.com/SiyabongaDlamini/code-agent-flowstate/releases)** · **[MIT License](LICENSE)** · **Antigravity / VS Code Copilot / Claude Code / Codex / Cursor** · **[Security Policy](SECURITY.md)** · **[Contributing](CONTRIBUTING.md)**
+**[v3.3.0 Latest](https://[github.com/SiyabongaDlamini/code-agent-flowstate](https://github.com/SiyabongaDlamini/code-agent-flowstate)/releases)** · **[MIT License](LICENSE)** · **Antigravity / VS Code Copilot / Claude Code / Codex / Cursor** · **[Security Policy](SECURITY.md)** · **[Contributing](CONTRIBUTING.md)**
 
 ---
 
@@ -14,29 +14,27 @@ Code-Agent FlowState is a zero-task autonomous engineering skill and hardened pr
 
 **Install for ALL Agents (Antigravity + VS Code Copilot + Claude + Codex + Cursor) and Start Immediately:**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh | bash -s -- --start
+curl -fsSL https://[raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh](https://raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh) | bash -s -- --start
 ```
 
 **Google Antigravity Only (`.agents/skills/` + `agy` CLI zero-approval daemon):**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh | bash -s -- --antigravity --agent=agy --start
+curl -fsSL https://[raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh](https://raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh) | bash -s -- --antigravity --agent=agy --start
 ```
 
 **VS Code GitHub Copilot Only (`.github/skills/` + `copilot-instructions.md` + VS Code YOLO + `copilot` CLI daemon):**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh | bash -s -- --copilot --yolo-vscode --agent=copilot --start
+curl -fsSL https://[raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh](https://raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh) | bash -s -- --copilot --yolo-vscode --agent=copilot --start
 ```
 
 **Version 3 Production Control Plane (Immutable Policy Gate + CI Auto-Rollback):**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh | bash -s -- --v3 --start
+curl -fsSL https://[raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh](https://raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh) | bash -s -- --v3 --start
 ```
 
 ---
 
-## Why IDE Chat Panels Still Ask for Approval (And How FlowState Eliminates It)
-
-GUI chat panels (Antigravity IDE and VS Code Copilot Chat) have client-side approval dialogs that can still pause unattended sessions when you are away traveling. FlowState solves this at the CLI runner level so **zero human clicks are ever needed**:
+## Zero-Approval Runner Matrix
 
 | Platform | Skill Directory Installed | Zero-Approval Unattended Command Used by FlowState |
 |---|---|---|
@@ -68,10 +66,7 @@ flowchart LR
 ## Watch Live Logs & Stop Anytime
 
 ```bash
-# Watch unattended progress live
 tail -f .agent-memory/runner.log
-
-# Stop cleanly on next checkpoint
 touch .agent-memory/STOP
 ```
 

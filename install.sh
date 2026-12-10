@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_URL="https://github.com/SiyabongaDlamini/code-agent-flowstate.git"
+REPO_URL="https://[github.com/SiyabongaDlamini/code-agent-flowstate](https://github.com/SiyabongaDlamini/code-agent-flowstate).git"
 BRANCH="master"
 MODE="v2"
 TARGET_AGENT="all"
@@ -26,7 +26,7 @@ for arg in "$@"; do
     --control-dir=*) CONTROL_DIR="${arg#*=}" ;;
     --help|-h)
       echo "Code-Agent FlowState Installer (v3.3.0)"
-      echo "Usage: curl -fsSL https://raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh | bash -s -- [options]"
+      echo "Usage: curl -fsSL https://[raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh](https://raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh) | bash -s -- [options]"
       echo "Options:"
       echo "  --v2                 Install v2 Craft Engine skill into current repo (default)"
       echo "  --v3                 Install v3 Software Company Control Plane + repo templates"
@@ -180,7 +180,6 @@ if [ "$MODE" = "v3" ]; then
   chmod +x "$CONTROL_DIR/scripts/run-company.sh"
   RUNNER_SCRIPT="$CONTROL_DIR/scripts/run-company.sh"
 
-  # Also wire Antigravity & VS Code Copilot skill discovery in target repo
   if [ "$TARGET_AGENT" = "antigravity" ] || [ "$TARGET_AGENT" = "all" ]; then
     mkdir -p .agents/skills/code-agent-flowstate
     cp "$CONTROL_DIR/protocols/SKILL-v3.md" .agents/skills/code-agent-flowstate/SKILL.md

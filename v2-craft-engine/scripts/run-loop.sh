@@ -10,7 +10,7 @@ if [ "${1:-}" = "--daemon" ]; then
   exit 0
 fi
 
-AGENT_CMD="${AGENT_CMD:-auto}" # auto | agy | copilot | claude | codex
+AGENT_CMD="${AGENT_CMD:-auto}"
 BRANCH="${AUTONOMOUS_BRANCH:-autonomous/dev}"
 STOP_FILE=".agent-memory/STOP"
 LOG_FILE=".agent-memory/runner.log"
@@ -34,7 +34,6 @@ resolve_agent_cli() {
     fi
   done
   echo "ERROR: No supported coding agent CLI found on PATH (checked: agy, copilot, claude, codex)." | tee -a "$LOG_FILE"
-  echo "Install Antigravity CLI (agy), GitHub Copilot CLI (copilot), Claude Code (claude), or Codex CLI (codex)." | tee -a "$LOG_FILE"
   exit 1
 }
 
