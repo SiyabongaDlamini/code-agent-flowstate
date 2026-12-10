@@ -1,0 +1,12 @@
+{
+  "updatedAt": "2026-12-10T00:00:00Z",
+  "features": [
+    {
+      "id": "example-feature",
+      "title": "Example Feature",
+      "status": "new",
+      "message": "This feature was just added.",
+      "route": "/"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "protectedPaths": [
+    ".github/workflows/",
+    "prisma/migrations/archive/",
+    "src/auth/core/",
+    "src/billing/webhooks/"
+  ],
+  "forbiddenDiffPatterns": [
+    "eslint-disable",
+    "@ts-ignore",
+    "@ts-nocheck",
+    "test\\.skip\\(",
+    "it\\.skip\\(",
+    "describe\\.skip\\(",
+    "\\.only\\(",
+    "DROP\\s+TABLE",
+    "DROP\\s+COLUMN",
+    "TRUNCATE\\s+TABLE",
+    "Access-Control-Allow-Origin['\"]?\\s*[:=]\\s*['\"]\\*"
+  ],
+  "secretPatterns": [
+    "sk-[a-zA-Z0-9]{20,}",
+    "ghp_[a-zA-Z0-9]{36}",
+    "AKIA[0-9A-Z]{16}",
+    "-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----"
+  ],
+  "budgets": {
+    "maxChangedFilesPerCycle": 12,
+    "maxLinesAddedPerCycle": 600,
+    "maxLoadMsRegressionPct": 20,
+    "maxDomNodesRegressionPct": 15,
+    "maxOpenIssuesInMemory": 40,
+    "maxAttemptsPerIssue": 3
+  }
+}

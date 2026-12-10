@@ -1,0 +1,75 @@
+name: FlowState Staging, Verification and Safe Promotion
+
+on:
+  push:
+    branches:
+      - 'autonomous/dev'
+
+jobs:
+  verify-and-promote:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Autonomous Branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Dependencies and Build
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+          npm test
+
+      - name: Security Vulnerability Audit
+        run: npm audit --audit-level=high
+
+      - name: Deploy to Staging / Preview Environment
+        id: deploy_preview
+        env:
+          DEPLOY_WEBHOOK_URL: ${{ secrets.STAGING_DEPLOY_WEBHOOK }}
+        run: |
+          # Replace with Vercel CLI, Fly.io, Railway, or Docker staging deploy
+          echo "preview_url=${{ secrets.STAGING_APP_URL }}" >> "$GITHUB_OUTPUT"
+
+      - name: Install Playwright and Run Live Staging Invariants
+        run: |
+          npx playwright install --with-deps chromium
+          node ./tests/invariants.spec.mjs "${{ steps.deploy_preview.outputs.preview_url }}"
+
+      - name: Promote to Production (Fast-Forward Merge)
+        if: success() && vars.AUTO_PROMOTE_PRODUCTION == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "flowstate-release-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git fetch origin main
+          git checkout main
+          git merge --ff-only origin/autonomous/dev
+          git push origin main
+
+      - name: Post-Deploy 5-Minute Canary Health Monitor and Auto-Rollback
+        if: success() && vars.AUTO_PROMOTE_PRODUCTION == 'true'
+        env:
+          PROD_URL: ${{ secrets.PROD_HEALTH_URL }}
+          ROLLBACK_WEBHOOK: ${{ secrets.PROD_ROLLBACK_WEBHOOK }}
+        run: |
+          for i in {1..10}; do
+            status=$(curl -s -o /dev/null -w "%{http_code}" "$PROD_URL" || echo "000")
+            echo "Health probe $i/10: HTTP $status"
+            if [ "$status" -ge 500 ] || [ "$status" = "000" ]; then
+              echo "CRITICAL: Production health regression detected. Triggering rollback."
+              curl -X POST "$ROLLBACK_WEBHOOK" || true
+              git revert --no-edit HEAD
+              git push origin main
+              exit 1
+            fi
+            sleep 30
+          done
+          echo "Production canary healthy across 5-minute window."

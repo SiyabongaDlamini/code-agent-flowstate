@@ -1,0 +1,12 @@
+{
+  "updatedAt": "2026-12-10T00:00:00Z",
+  "features": [
+    {
+      "id": "flowstate-init",
+      "title": "Continuous Product Improvements",
+      "status": "new",
+      "message": "Automated quality and feature updates are now live.",
+      "route": "/"
+    }
+  ]
+}

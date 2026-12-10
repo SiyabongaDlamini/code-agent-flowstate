@@ -1,0 +1,19 @@
+{
+  "name": "code-agent-flowstate",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Autonomous software engineering skill and production control plane for continuous unattended coding agents.",
+  "scripts": {
+    "v2:loop": "bash v2-craft-engine/scripts/run-loop.sh",
+    "v2:audit": "node v2-craft-engine/scripts/audit-system.mjs",
+    "v3:run": "bash v3-software-company/control-plane/scripts/run-company.sh",
+    "v3:signals": "node v3-software-company/control-plane/scripts/pull-signals.mjs",
+    "v3:policy": "node v3-software-company/control-plane/scripts/policy-gate.mjs",
+    "v3:invariants": "node v3-software-company/control-plane/tests/invariants.spec.mjs",
+    "v3:compact": "node v3-software-company/control-plane/scripts/compact-memory.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}

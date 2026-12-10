@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 3,
+  "issues": [
+    {
+      "id": "ISS-001",
+      "title": "Audit codebase, wire FeatureStatusNotice component, and establish METRICS baseline",
+      "track": 1,
+      "source": "init",
+      "status": "open",
+      "impact": 5,
+      "frequency": 5,
+      "confidence": 5,
+      "complexity": 2,
+      "score": 62.5,
+      "attemptCount": 0,
+      "lastFailureReason": null,
+      "createdAt": "2026-12-10T00:00:00Z"
+    }
+  ]
+}

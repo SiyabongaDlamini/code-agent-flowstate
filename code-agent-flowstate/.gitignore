@@ -1,0 +1,10 @@
+node_modules/
+.DS_Store
+*.log
+.env
+.env.local
+.agent-memory/runner.log
+.agent-memory/runner.lock
+.agent-memory/STOP
+.agent-memory/screenshots/
+.agent-memory/last-audit.json
