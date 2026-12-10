@@ -1,12 +1,8 @@
-<p align="center"><img src="assets/banner.svg" alt="Code-Agent FlowState" width="100%" /></p>
+# Code-Agent FlowState
 
-<p align="center">
-  <a href="[https://github.com/SiyabongaDlamini/code-agent-flowstate/releases](https://github.com/SiyabongaDlamini/code-agent-flowstate/releases)"><img src="[https://img.shields.io/github/v/release/SiyabongaDlamini/code-agent-flowstate?style=flat-square&color=111111&label=Release](https://img.shields.io/github/v/release/SiyabongaDlamini/code-agent-flowstate?style=flat-square&color=111111&label=Release)" alt="Release" /></a>
-  <a href="LICENSE"><img src="[https://img.shields.io/badge/License-MIT-111111?style=flat-square](https://img.shields.io/badge/License-MIT-111111?style=flat-square)" alt="License MIT" /></a>
-  <a href="#one-line-install"><img src="[https://img.shields.io/badge/Agents-Claude%20Code%20%7C%20Codex%20%7C%20Cursor-111111?style=flat-square](https://img.shields.io/badge/Agents-Claude%20Code%20%7C%20Codex%20%7C%20Cursor-111111?style=flat-square)" alt="Supported Agents" /></a>
-  <a href="[https://github.com/SiyabongaDlamini/code-agent-flowstate/stargazers](https://github.com/SiyabongaDlamini/code-agent-flowstate/stargazers)"><img src="[https://img.shields.io/github/stars/SiyabongaDlamini/code-agent-flowstate?style=flat-square&color=111111](https://img.shields.io/github/stars/SiyabongaDlamini/code-agent-flowstate?style=flat-square&color=111111)" alt="GitHub Stars" /></a>
-  <a href="SECURITY.md"><img src="[https://img.shields.io/badge/Control%20Plane-Immutable-111111?style=flat-square](https://img.shields.io/badge/Control%20Plane-Immutable-111111?style=flat-square)" alt="Immutable Control Plane" /></a>
-</p>
+**[v3.0.0 Latest](https://github.com/SiyabongaDlamini/code-agent-flowstate/releases)** · **[MIT License](LICENSE)** · **Claude Code / Codex CLI / Cursor** · **[Security Policy](SECURITY.md)** · **[Contributing](CONTRIBUTING.md)**
+
+---
 
 **Run coding agents unattended for days without context rot, feature bloat, reward hacking, or broken pushes.**
 
