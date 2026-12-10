@@ -1,94 +1,131 @@
-# Code-Agent FlowState
+<p align="center"><img src="assets/banner.svg" alt="Code-Agent FlowState" width="100%" /></p>
 
-Autonomous software engineering skill and production control plane for coding agents (Claude Code, Codex CLI, Cursor, and Agent Skills-compatible runners).
+<p align="center">
+  <a href="[https://github.com/SiyabongaDlamini/code-agent-flowstate/releases](https://github.com/SiyabongaDlamini/code-agent-flowstate/releases)"><img src="[https://img.shields.io/github/v/release/SiyabongaDlamini/code-agent-flowstate?style=flat-square&color=111111&label=Release](https://img.shields.io/github/v/release/SiyabongaDlamini/code-agent-flowstate?style=flat-square&color=111111&label=Release)" alt="Release" /></a>
+  <a href="LICENSE"><img src="[https://img.shields.io/badge/License-MIT-111111?style=flat-square](https://img.shields.io/badge/License-MIT-111111?style=flat-square)" alt="License MIT" /></a>
+  <a href="#one-line-install"><img src="[https://img.shields.io/badge/Agents-Claude%20Code%20%7C%20Codex%20%7C%20Cursor-111111?style=flat-square](https://img.shields.io/badge/Agents-Claude%20Code%20%7C%20Codex%20%7C%20Cursor-111111?style=flat-square)" alt="Supported Agents" /></a>
+  <a href="[https://github.com/SiyabongaDlamini/code-agent-flowstate/stargazers](https://github.com/SiyabongaDlamini/code-agent-flowstate/stargazers)"><img src="[https://img.shields.io/github/stars/SiyabongaDlamini/code-agent-flowstate?style=flat-square&color=111111](https://img.shields.io/github/stars/SiyabongaDlamini/code-agent-flowstate?style=flat-square&color=111111)" alt="GitHub Stars" /></a>
+  <a href="SECURITY.md"><img src="[https://img.shields.io/badge/Control%20Plane-Immutable-111111?style=flat-square](https://img.shields.io/badge/Control%20Plane-Immutable-111111?style=flat-square)" alt="Immutable Control Plane" /></a>
+</p>
 
-Code-Agent FlowState turns an unattended coding agent into a disciplined engineering loop that researches improvements, writes code, verifies real browser behavior, audits its own diffs via a separate checker pass, notifies app users of new or in-progress features, pushes to GitHub, and maintains bounded persistent memory across multi-day runs until explicitly stopped.
+**Run coding agents unattended for days without context rot, feature bloat, reward hacking, or broken pushes.**
 
-## Core Design Principles
+Code-Agent FlowState is an installable autonomous software engineering skill and production control plane for **Claude Code**, **Codex CLI**, **Cursor**, and Agent Skills-compatible runners. Instead of looping a single prompt until the codebase collapses, FlowState enforces how high-craft engineering teams operate: an 80/20 improvement-to-feature cadence, independent Maker-Checker audits, deterministic anti-reward-hacking policy gates, Playwright desktop/mobile invariants, live telemetry ingestion, in-app user status notices, and bounded memory compaction until you trigger `.agent-memory/STOP`.
 
-1. **Improve More, Add Less (80/20 Cadence)**: Out of every 5 cycles, 4 are locked to reliability, UX polish, performance, and code subtraction. Only 1 in 5 cycles may introduce a researched net-new feature, and only if zero critical issues remain open.
-2. **Maker-Checker Separation**: Every cycle runs two independent fresh-context agent passes: a Builder pass and an Adversarial Auditor pass with hard revert authority.
-3. **Zero Unattended Approvals**: Designed for non-interactive execution (`--dangerously-skip-permissions` or `--full-auto`) with hard circuit breakers, diff budgets, and an instant kill switch (`.agent-memory/STOP`).
-4. **Transparent End-User Notices**: Automatically maintains `public/agent-feature-status.json` (`new`, `under_construction`, `stable`) paired with drop-in minimalist UI components.
-5. **No Context Rot**: Externalizes all memory into bounded git-tracked state with automated archiving and compaction.
+---
 
-## Repository Structure
+## One-Line Install
+
+**Version 2 (Craft Engine - Single Repo, Fast Start):**
+```bash
+curl -fsSL [https://raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh](https://raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh) | bash
+```
+
+**Version 3 (Autonomous Software Company - Immutable Control Plane + CI Auto-Rollback):**
+```bash
+curl -fsSL [https://raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh](https://raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh) | bash -s -- --v3
+```
+
+Optional flags: `--claude`, `--cursor`, `--codex`, or `--all` (default).
+
+---
+
+## Architecture (v3 Control Plane)
+
+Version 3 physically isolates governance, policies, and business invariant tests outside the target repository (`/opt/flowstate-ops`, read-only) so the Builder agent can never weaken its own rules or tests.
+
+```mermaid
+flowchart LR
+    A[Stage 1: Live Telemetry<br/>Sentry / GitHub / Health / Analytics] --> B[Stage 2: Builder Pass<br/>Fresh Context + 80/20 Cadence]
+    B --> C{Stage 3: Policy Gate<br/>Non-LLM Diff Check}
+    C -->|Violation| R1[Hard Reset + Log Lesson]
+    C -->|Pass| D{Stage 4: Adversarial Auditor<br/>Playwright Invariants + Metrics}
+    D -->|Reject| R2[Revert + Promote P1 Fix]
+    D -->|Approve| E[Push to autonomous/dev]
+    E --> F[GitHub Actions Staging E2E]
+    F --> G[Canary Promote + 5m Auto-Rollback]
+    G --> H[Stage 5: Memory Compaction]
+    H --> A
+```
+
+---
+
+## Why Most Unattended Coding Loops Fail
+
+| Failure Mode | Standard Agent Loop | FlowState v2 (Craft Engine) | FlowState v3 (Software Company) |
+|---|---|---|---|
+| **Feature Bloat** | Adds half-finished features every cycle | Enforced 80/20 cadence (4 quality cycles per 1 feature cycle) | 80/20 cadence + live telemetry evidence gate |
+| **Self-Rationalization** | Same context window reviews its own code | Separate fresh-context Adversarial Auditor with revert authority | External read-only Auditor + deterministic non-LLM Policy Gate |
+| **Reward Hacking** | Disables lint or skips tests to pass | Auditor diff inspection | Hard blocks `eslint-disable`, `@ts-ignore`, `.skip()`, secret leaks, and deleted assertions |
+| **Blind Shipping** | Checks build exit code only | Playwright desktop + mobile DOM, overflow, and console audit | Critical-path business invariant E2E suite + staging deploy + 5-min canary auto-rollback |
+| **Memory Rot** | Context degrades after 15-20 cycles | Fresh context per cycle + git-tracked markdown state | Bounded `issues.json` state machine + immutable ADRs + 5-cycle compaction |
+| **Database Risk** | `git revert` breaks dropped columns | Isolated `autonomous/dev` branch | Hard blocks `DROP`/`TRUNCATE`; enforces expand-and-contract migrations only |
+
+---
+
+## The 80/20 Craft Cadence
+
+Every 5 cycles follows a strict engineering track:
+
+| Cycle (`mod 5`) | Track | Mandate |
+|---|---|---|
+| **1** | Reliability and Bug Eradication | Fix live production errors (`SIGNALS.json`), regressions, security gaps, and flaky tests |
+| **2** | UX, Design and Flow Friction | Audit desktop and mobile screenshots, reduce clicks, sharpen copy, fix empty/error states |
+| **3** | Performance and Architecture | Cut load latency, reduce bundle size, optimize queries, expand test coverage |
+| **4** | Deep Research and 1 Strategic Feature | Only permitted if zero P0/P1 issues remain open; requires competitive/telemetry evidence |
+| **0** | Simplification and Subtraction | Delete dead code, prune UI clutter, promote mature `"new"` features to `"stable"`, compact memory |
+
+---
+
+## Quick Start
+
+### 1. Run Version 2 (Single Repository)
+```bash
+npm install -D playwright && npx playwright install chromium
+AGENT_CMD=claude ./.claude/skills/code-agent-flowstate/scripts/run-loop.sh
+```
+Use `AGENT_CMD=codex` for Codex CLI.
+
+### 2. Run Version 3 (Production Control Plane)
+```bash
+sudo chmod -R a-w ~/.flowstate-ops
+export CONTROL_DIR=~/.flowstate-ops
+export TARGET_REPO=$(pwd)
+export PROD_HEALTH_URL="https://your-app.com/api/health"
+$CONTROL_DIR/scripts/run-company.sh
+```
+
+### 3. Notify End Users Automatically
+Mount `components/flowstate/FeatureStatusNotice.tsx` (React/TypeScript) or `<script src="/feature-status-widget.js" defer></script>` (vanilla JS). FlowState updates `public/agent-feature-status.json` with `"under_construction"` while iterating, `"new"` once verified, and `"stable"` after 5 clean cycles so old banners disappear automatically.
+
+### 4. Instant Kill Switch
+```bash
+touch .agent-memory/STOP
+```
+
+---
+
+## Repository Layout
 
 ```text
 code-agent-flowstate/
-├── v2-craft-engine/              # Single-repo installable skill (fast start)
+├── install.sh                    # One-line curl installer for v2 and v3
+├── assets/banner.svg             # High-contrast hero banner
+├── v2-craft-engine/              # Single-repo installable skill
 │   ├── SKILL.md
 │   ├── protocols/                # JUDGMENT.md, RESEARCH.md, AUDITOR.md
 │   ├── scripts/                  # run-loop.sh, audit-system.mjs
-│   └── templates/                # STATE.md, PRODUCT_THESIS.md, BACKLOG.md, METRICS.json, feature-status.json
-├── v3-software-company/          # Production split: Immutable Control Plane + Target Repo templates
-│   ├── control-plane/
-│   │   ├── config/policy.json    # Protected paths, diff budgets, anti-reward-hacking rules
-│   │   ├── protocols/            # SKILL-v3.md, AUDITOR-v3.md, JUDGMENT-v3.md, RESEARCH-v3.md, MIGRATION_SAFETY.md
-│   │   ├── scripts/              # run-company.sh, pull-signals.mjs, policy-gate.mjs, compact-memory.mjs
-│   │   └── tests/                # invariants.spec.mjs (immutable Playwright E2E suite)
-│   └── repo-templates/           # .agent-memory/, public/agent-feature-status.json, GitHub Actions workflow
-└── ui-components/                # Drop-in React/TSX and vanilla JS FeatureStatusNotice components
+│   └── templates/                # STATE.md, PRODUCT_THESIS.md, BACKLOG.md, METRICS.json
+├── v3-software-company/          # Production split: Control Plane + Repo Templates
+│   ├── control-plane/            # policy.json, protocols, pull-signals, policy-gate, invariants, compact-memory
+│   └── repo-templates/           # .agent-memory/, issues.json, ADRs, autonomous-promote.yml
+└── ui-components/                # Minimalist React TSX and vanilla JS FeatureStatusNotice widgets
 ```
 
-## Quick Start: Push to GitHub
+---
 
-```bash
-unzip code-agent-flowstate.zip
-cd code-agent-flowstate
-git init
-git add .
-git commit -m "init: code-agent-flowstate v2 and v3"
-gh repo create code-agent-flowstate --private --source=. --push
-```
+## Safety and Contributing
 
-## Option A: Fast Start (Version 2 - Single Repository)
+Read [SECURITY.md](SECURITY.md) before running unattended against production repositories. Contributions, telemetry adapters, and invariant templates are welcome via [CONTRIBUTING.md](CONTRIBUTING.md).
 
-1. Install Playwright in your target repository:
-   ```bash
-   npm install -D playwright
-   npx playwright install chromium
-   ```
-2. Copy `v2-craft-engine/` into your coding agent's skill directory (e.g., `.claude/skills/code-agent-flowstate/`).
-3. Copy `ui-components/FeatureStatusNotice.tsx` (or `feature-status-widget.js`) into your app layout.
-4. Configure Git authentication (`gh auth login` or SSH key) so `git push` runs without prompts.
-5. Start the loop inside `tmux` or `screen`:
-   ```bash
-   AGENT_CMD=claude ./v2-craft-engine/scripts/run-loop.sh
-   ```
-6. Stop cleanly at any time:
-   ```bash
-   touch .agent-memory/STOP
-   ```
-
-## Option B: Production Setup (Version 3 - Immutable Control Plane)
-
-Version 3 physically separates governance from the target repository so the Builder agent can never weaken its own tests, lint rules, or security checks.
-
-1. Deploy the Control Plane outside the repo and lock it read-only:
-   ```bash
-   sudo mkdir -p /opt/flowstate-ops
-   sudo cp -r v3-software-company/control-plane/* /opt/flowstate-ops/
-   sudo chown -R root:root /opt/flowstate-ops
-   sudo chmod -R a-w /opt/flowstate-ops
-   ```
-2. Copy `v3-software-company/repo-templates/.agent-memory`, `public/agent-feature-status.json`, and `.github/workflows/autonomous-promote.yml` into your target product repository.
-3. Fill in `.agent-memory/PRODUCT_THESIS.md`, customize `protectedPaths` in `/opt/flowstate-ops/config/policy.json`, and add your app's core user flow to `/opt/flowstate-ops/tests/invariants.spec.mjs`.
-4. Export optional read-only telemetry variables and start as a non-root user:
-   ```bash
-   export CONTROL_DIR=/opt/flowstate-ops
-   export TARGET_REPO=/srv/repos/my-product
-   export PROD_HEALTH_URL=https://example.com/api/health
-   # Optional: SENTRY_AUTH_TOKEN, SENTRY_ORG, SENTRY_PROJECT, GITHUB_TOKEN, GITHUB_REPO, ANALYTICS_SIGNALS_URL, ALERT_WEBHOOK
-   /opt/flowstate-ops/scripts/run-company.sh
-   ```
-5. Trigger the kill switch at any time:
-   ```bash
-   touch /srv/repos/my-product/.agent-memory/STOP
-   ```
-
-## Operational Safeguards
-
-- **Hard Spend Cap**: Set a daily and monthly USD cap in your AI provider billing dashboard before running unattended overnight.
-- **Branch Isolation**: Both runners operate on `autonomous/dev` by default. Production promotion in Version 3 runs through GitHub Actions staging invariants and a 5-minute canary health monitor with automatic revert.
-- **Supervised Burn-In**: Watch `runner.log` for the first 3 cycles before leaving the system unattended.
+Released under the [MIT License](LICENSE).
