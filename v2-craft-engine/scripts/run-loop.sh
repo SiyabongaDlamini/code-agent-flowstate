@@ -1,7 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-AGENT_CMD="${AGENT_CMD:-claude}" # claude | codex
+if [ "${1:-}" = "--daemon" ]; then
+  mkdir -p .agent-memory
+  rm -f .agent-memory/STOP
+  nohup "$0" >> .agent-memory/runner.log 2>&1 < /dev/null &
+  echo $! > .agent-memory/runner.pid
+  echo "[flowstate] Started v2 background daemon (PID $!). Logs: tail -f .agent-memory/runner.log | Stop: touch .agent-memory/STOP"
+  exit 0
+fi
+
+AGENT_CMD="${AGENT_CMD:-auto}" # auto | agy | copilot | claude | codex
 BRANCH="${AUTONOMOUS_BRANCH:-autonomous/dev}"
 STOP_FILE=".agent-memory/STOP"
 LOG_FILE=".agent-memory/runner.log"
@@ -12,6 +21,24 @@ SKILL_DIR="${SKILL_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 
 mkdir -p .agent-memory
 rm -f "$STOP_FILE" "$VERDICT_FILE"
+
+resolve_agent_cli() {
+  if [ "$AGENT_CMD" != "auto" ]; then
+    echo "$AGENT_CMD"
+    return 0
+  fi
+  for candidate in agy copilot claude codex; do
+    if command -v "$candidate" >/dev/null 2>&1; then
+      echo "$candidate"
+      return 0
+    fi
+  done
+  echo "ERROR: No supported coding agent CLI found on PATH (checked: agy, copilot, claude, codex)." | tee -a "$LOG_FILE"
+  echo "Install Antigravity CLI (agy), GitHub Copilot CLI (copilot), Claude Code (claude), or Codex CLI (codex)." | tee -a "$LOG_FILE"
+  exit 1
+}
+
+AGENT_CMD=$(resolve_agent_cli)
 
 require_clean_tree() {
   if ! git diff --quiet || ! git diff --cached --quiet || [ -n "$(git ls-files --others --exclude-standard)" ]; then
@@ -30,16 +57,28 @@ fi
 
 run_agent() {
   local prompt="$1"
-  if [ "$AGENT_CMD" = "claude" ]; then
-    claude -p "$prompt" --dangerously-skip-permissions 2>&1 | tee -a "$LOG_FILE"
-    return "${PIPESTATUS[0]}"
-  elif [ "$AGENT_CMD" = "codex" ]; then
-    codex exec --full-auto "$prompt" 2>&1 | tee -a "$LOG_FILE"
-    return "${PIPESTATUS[0]}"
-  else
-    echo "Unsupported AGENT_CMD: $AGENT_CMD" | tee -a "$LOG_FILE"
-    return 1
-  fi
+  case "$AGENT_CMD" in
+    agy|antigravity)
+      agy -p "$prompt" --dangerously-skip-permissions 2>&1 | tee -a "$LOG_FILE"
+      return "${PIPESTATUS[0]}"
+      ;;
+    copilot)
+      COPILOT_ALLOW_ALL=true copilot -p "$prompt" --allow-all --no-ask-user 2>&1 | tee -a "$LOG_FILE"
+      return "${PIPESTATUS[0]}"
+      ;;
+    claude)
+      claude -p "$prompt" --dangerously-skip-permissions 2>&1 | tee -a "$LOG_FILE"
+      return "${PIPESTATUS[0]}"
+      ;;
+    codex)
+      codex exec --full-auto "$prompt" 2>&1 | tee -a "$LOG_FILE"
+      return "${PIPESTATUS[0]}"
+      ;;
+    *)
+      echo "Unsupported AGENT_CMD: $AGENT_CMD (use agy, copilot, claude, or codex)" | tee -a "$LOG_FILE"
+      return 1
+      ;;
+  esac
 }
 
 read_verdict() {
@@ -53,7 +92,7 @@ append_rejection_lessons() {
 failures=0
 cycle=1
 
-echo "[$(date -u)] Code-Agent FlowState v2 started on branch $BRANCH." | tee -a "$LOG_FILE"
+echo "[$(date -u)] Code-Agent FlowState v3.3 (v2 engine, cli=$AGENT_CMD) started on branch $BRANCH." | tee -a "$LOG_FILE"
 
 while true; do
   if [ -f "$STOP_FILE" ]; then
@@ -65,8 +104,8 @@ while true; do
   PRE_HEAD=$(git rev-parse HEAD)
   rm -f "$VERDICT_FILE"
 
-  echo "[$(date -u)] === CYCLE $cycle: BUILDER PASS ===" | tee -a "$LOG_FILE"
-  BUILDER_PROMPT="You are running Cycle $cycle. Follow $SKILL_DIR/SKILL.md, $SKILL_DIR/protocols/JUDGMENT.md, and $SKILL_DIR/protocols/RESEARCH.md. Follow the mandatory 5-cycle cadence (80% improvement, 20% new features). Complete one scoped change, verify in browser using $SKILL_DIR/scripts/audit-system.mjs, commit locally (do not push), update memory, and exit."
+  echo "[$(date -u)] === CYCLE $cycle: BUILDER PASS ($AGENT_CMD) ===" | tee -a "$LOG_FILE"
+  BUILDER_PROMPT="UNATTENDED ZERO-APPROVAL CYCLE $cycle. The user is away traveling and CANNOT approve anything. DO NOT ask for a task, confirmation, or approval. Follow $SKILL_DIR/SKILL.md, $SKILL_DIR/protocols/JUDGMENT.md, and $SKILL_DIR/protocols/RESEARCH.md. If PRODUCT_THESIS.md, STATE.md, or BACKLOG.md is blank or has placeholders, scan this repository immediately and populate them yourself. Pick the highest-impact real improvement for this cycle track (80/20 cadence), implement it, verify in browser using $SKILL_DIR/scripts/audit-system.mjs, create one local commit (do not push), update memory, and exit."
 
   set +e
   run_agent "$BUILDER_PROMPT"
@@ -87,7 +126,7 @@ while true; do
     continue
   fi
 
-  echo "[$(date -u)] === CYCLE $cycle: ADVERSARIAL AUDITOR PASS ===" | tee -a "$LOG_FILE"
+  echo "[$(date -u)] === CYCLE $cycle: ADVERSARIAL AUDITOR PASS ($AGENT_CMD) ===" | tee -a "$LOG_FILE"
   AUDITOR_PROMPT="Follow $SKILL_DIR/protocols/AUDITOR.md strictly. Inspect git diff $PRE_HEAD..HEAD, run $SKILL_DIR/scripts/audit-system.mjs, compare against .agent-memory/METRICS.json, and write your verdict JSON to .agent-memory/audit-verdict.json. Do NOT run git push, git reset, or git commit."
 
   set +e

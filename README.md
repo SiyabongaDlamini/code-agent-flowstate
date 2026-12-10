@@ -1,38 +1,58 @@
 # Code-Agent FlowState
 
-**[v3.1.0 Latest](https://github.com/SiyabongaDlamini/code-agent-flowstate/releases)** · **[MIT License](LICENSE)** · **Claude Code / Codex CLI / Cursor** · **[Security Policy](SECURITY.md)** · **[Contributing](CONTRIBUTING.md)**
+**[v3.3.0 Latest](https://github.com/SiyabongaDlamini/code-agent-flowstate/releases)** · **[MIT License](LICENSE)** · **Antigravity / VS Code Copilot / Claude Code / Codex / Cursor** · **[Security Policy](SECURITY.md)** · **[Contributing](CONTRIBUTING.md)**
 
 ---
 
-**Run coding agents unattended for days without context rot, feature bloat, reward hacking, or broken pushes.**
+**Run coding agents unattended while you travel with zero task prompts, zero approval clicks, and zero repo rot.**
 
-Code-Agent FlowState is an installable autonomous software engineering skill and production control plane for **Claude Code**, **Codex CLI**, **Cursor**, and Agent Skills-compatible runners. Instead of looping a single prompt until the codebase collapses, FlowState enforces an 80/20 improvement-to-feature cadence, fail-closed Maker-Checker audits, deterministic full-range policy gates, Playwright desktop/mobile invariants, sanitized telemetry ingestion, in-app user status notices, and bounded memory compaction until you trigger `.agent-memory/STOP`.
+Code-Agent FlowState is a zero-task autonomous engineering skill and hardened production control plane for **Google Antigravity**, **VS Code GitHub Copilot**, **Claude Code**, **Codex CLI**, and **Cursor**. Install once and launch the background daemon: FlowState automatically inspects your repository, writes its own product thesis, executes an 80/20 improvement-to-feature cadence, audits every diff through a fail-closed Maker-Checker gate, verifies desktop/mobile rendering in Playwright, updates end-user in-app feature banners, and pushes continuously until `touch .agent-memory/STOP`.
 
 ---
 
-## One-Line Install
+## One-Line Install & Zero-Approval Auto-Start
 
-**Version 2 (Craft Engine - Single Repo, Fast Start):**
+**Install for ALL Agents (Antigravity + VS Code Copilot + Claude + Codex + Cursor) and Start Immediately:**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh | bash -s -- --start
 ```
 
-**Version 3 (Autonomous Software Company - Control Plane + CI Auto-Rollback):**
+**Google Antigravity Only (`.agents/skills/` + `agy` CLI zero-approval daemon):**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh | bash -s -- --v3
+curl -fsSL https://raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh | bash -s -- --antigravity --agent=agy --start
 ```
 
-Optional flags: `--claude`, `--cursor`, `--codex`, `--all` (default), `--control-dir=/opt/flowstate-ops`.
+**VS Code GitHub Copilot Only (`.github/skills/` + `copilot-instructions.md` + VS Code YOLO + `copilot` CLI daemon):**
+```bash
+curl -fsSL https://raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh | bash -s -- --copilot --yolo-vscode --agent=copilot --start
+```
+
+**Version 3 Production Control Plane (Immutable Policy Gate + CI Auto-Rollback):**
+```bash
+curl -fsSL https://raw.githubusercontent.com/SiyabongaDlamini/code-agent-flowstate/master/install.sh | bash -s -- --v3 --start
+```
 
 ---
 
-## Architecture (v3.1 Control Plane)
+## Why IDE Chat Panels Still Ask for Approval (And How FlowState Eliminates It)
 
-Version 3 physically isolates governance, policies, and invariant tests outside the target repository (`/opt/flowstate-ops`, owned by `root`, read-only to the unprivileged agent user) so the Builder can never weaken its own rules or tests.
+GUI chat panels (Antigravity IDE and VS Code Copilot Chat) have client-side approval dialogs that can still pause unattended sessions when you are away traveling. FlowState solves this at the CLI runner level so **zero human clicks are ever needed**:
+
+| Platform | Skill Directory Installed | Zero-Approval Unattended Command Used by FlowState |
+|---|---|---|
+| **Google Antigravity** | `.agents/skills/code-agent-flowstate` and `.agent/skills/code-agent-flowstate` | `agy -p "..." --dangerously-skip-permissions` |
+| **VS Code GitHub Copilot** | `.github/skills/code-agent-flowstate` + `.github/copilot-instructions.md` + `.vscode/settings.json` | `COPILOT_ALLOW_ALL=true copilot -p "..." --allow-all --no-ask-user` (plus `--yolo-vscode` sets `chat.tools.global.autoApprove: true` and `chat.permissions.default: "autopilot"` in VS Code User settings) |
+| **Claude Code** | `.claude/skills/code-agent-flowstate` | `claude -p "..." --dangerously-skip-permissions` |
+| **Codex CLI** | `.codex/skills/code-agent-flowstate` | `codex exec --full-auto "..."` |
+| **Cursor** | `.cursor/skills/code-agent-flowstate` | Auto-selects installed CLI (`agy`, `copilot`, `claude`, or `codex`) |
+
+---
+
+## Architecture (v3.3 Control Plane)
 
 ```mermaid
 flowchart LR
-    A[Stage 1: Sanitized Telemetry<br/>Health / Sentry / Trusted GH Issues] --> B[Stage 2: Builder Pass<br/>Fresh Context + 80/20 Cadence]
+    A[Stage 1: Sanitized Telemetry<br/>Health / Sentry / Trusted GH Issues] --> B[Stage 2: Zero-Task Builder Pass<br/>agy / copilot / claude / codex]
     B --> C{Stage 3: Policy Gate<br/>Full PRE_HEAD..HEAD Diff}
     C -->|Violation| R1[Reset to PRE_HEAD + Log Lesson]
     C -->|Pass| D{Stage 4: Adversarial Auditor<br/>Fail-Closed Verdict JSON}
@@ -45,56 +65,14 @@ flowchart LR
 
 ---
 
-## Security Hardening in v3.1
+## Watch Live Logs & Stop Anytime
 
-- **Fail-Closed Verdict File**: `claude -p` and `codex exec` exit `0` on normal replies. The Auditor writes `.agent-memory/audit-verdict.json` (`APPROVE` or `REJECT`), and only the orchestrator runs `git push` or `git reset`. Missing or malformed JSON automatically rejects.
-- **Full-Range Policy Gate (`PRE_HEAD..HEAD`)**: Inspects every commit created in a cycle (not just `HEAD~1`), checking both source and destination paths on renames/moves so files cannot be moved out of protected directories.
-- **OS-User Isolation Check**: `run-company.sh` verifies that `CONTROL_DIR` is owned by a different OS user than the agent runner (set `STRICT_ISOLATION=true` to hard-fail if they match). Same-user `chmod` alone is not a security boundary.
-- **Prompt Injection Defense**: `pull-signals.mjs` strips URLs/control chars and restricts GitHub issues to repository owners, collaborators, or maintainer-labeled issues (`flowstate-approved`) so outsiders cannot steer an unattended agent.
-- **Exact Atomic Rollback**: Approved cycles squash into one atomic commit, and GitHub Actions records `BEFORE_SHA` prior to promotion so canary failure restores the entire pre-deploy tree rather than reverting a trailing commit.
-- **Clean Tree Protection**: Both runners refuse to start or execute a cycle if uncommitted human work exists in the repository.
-
----
-
-## The 80/20 Craft Cadence
-
-| Cycle (`mod 5`) | Track | Mandate |
-|---|---|---|
-| **1** | Reliability and Bug Eradication | Fix live production errors (`SIGNALS.json`), regressions, security gaps, and flaky tests |
-| **2** | UX, Design and Flow Friction | Audit desktop and mobile screenshots, reduce clicks, sharpen copy, fix empty/error states |
-| **3** | Performance and Architecture | Cut load latency, reduce bundle size, optimize queries, expand test coverage |
-| **4** | Deep Research and 1 Strategic Feature | Only permitted if zero P0/P1 issues remain open; requires competitive/telemetry evidence |
-| **0** | Simplification and Subtraction | Delete dead code, prune UI clutter, promote mature `"new"` features to `"stable"`, compact memory |
-
----
-
-## Quick Start
-
-### 1. Run Version 2 (Single Repository)
 ```bash
-npm install -D playwright && npx playwright install chromium
-AGENT_CMD=claude ./.claude/skills/code-agent-flowstate/scripts/run-loop.sh
-```
+# Watch unattended progress live
+tail -f .agent-memory/runner.log
 
-### 2. Run Version 3 (Production Control Plane with True Isolation)
-```bash
-# Install Control Plane under root ownership (cannot be chmod-ed back by the agent user)
-sudo chown -R root:root /opt/flowstate-ops
-sudo chmod -R a-w /opt/flowstate-ops
-
-# Run as an unprivileged user (without passwordless sudo) on a clean git tree
-export CONTROL_DIR=/opt/flowstate-ops
-export TARGET_REPO=/srv/repos/my-product
-export STRICT_ISOLATION=true
-export PROD_HEALTH_URL="https://your-app.com/api/health"
-/opt/flowstate-ops/scripts/run-company.sh
-```
-
-### 3. Instant Kill Switch
-```bash
+# Stop cleanly on next checkpoint
 touch .agent-memory/STOP
 ```
-
----
 
 Read [SECURITY.md](SECURITY.md) before running unattended. Contributions are welcome via [CONTRIBUTING.md](CONTRIBUTING.md). Released under the [MIT License](LICENSE).
